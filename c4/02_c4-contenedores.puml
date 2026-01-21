@@ -1,0 +1,35 @@
+@startuml C4_Contenedores
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Diagrama de Contenedores - Sistema de Asistencia y Escalafón
+
+Person(usuario_rrhh, "Personal de RRHH", "Personal del área de Recursos Humanos")
+Person(trabajador, "Trabajador", "Empleado de la entidad")
+
+System_Boundary(sistema_asistencia, "Sistema de Asistencia y Escalafón") {
+    Container(web_app, "Aplicación Web", "Angular 20", "Proporciona interfaz de usuario para gestión de asistencias, licencias y legajos. SPA responsive")
+    Container(api_backend, "API Backend", ".NET 9 Web API", "Expone servicios REST para gestión de asistencias, justificaciones y legajos. Arquitectura N-Capas")
+    ContainerDb(db_sqlserver, "Base de Datos Transaccional", "SQL Server", "Almacena trabajadores, marcaciones, asistencias, justificaciones, licencias y legajos")
+    ContainerDb(db_mongodb, "Base de Datos Logs", "MongoDB", "Almacena logs de auditoría y eventos del sistema")
+}
+
+System_Ext(sistema_seguridad, "Sistema de Seguridad", "Autenticación y autorización corporativa")
+System_Ext(biostar, "BIOSTAR API", "Sistema biométrico de marcaciones")
+System_Ext(azure_storage, "Azure Storage API", "Almacenamiento de documentos en Azure")
+
+Rel(usuario_rrhh, web_app, "Gestiona asistencias y legajos", "HTTPS")
+Rel(trabajador, web_app, "Consulta asistencias", "HTTPS")
+
+Rel(web_app, api_backend, "Realiza operaciones de negocio", "JSON/HTTPS, REST API")
+
+Rel(api_backend, db_sqlserver, "Lee y escribe datos transaccionales", "ADO.NET/Entity Framework Core")
+Rel(api_backend, db_mongodb, "Registra logs y auditoría", "MongoDB.Driver")
+Rel(api_backend, sistema_seguridad, "Valida usuario y obtiene permisos", "HTTP/JSON, Token-based")
+Rel(api_backend, biostar, "Sincroniza marcaciones", "HTTP/JSON")
+Rel(api_backend, azure_storage, "Sube documentos PDF", "HTTP/JSON, API Key")
+
+SHOW_LEGEND()
+
+@enduml

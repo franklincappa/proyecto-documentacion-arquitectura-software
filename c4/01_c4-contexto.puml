@@ -1,0 +1,26 @@
+@startuml C4_Contexto
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Diagrama de Contexto - Sistema de Asistencia y Escalafón
+
+Person(usuario_rrhh, "Personal de RRHH", "Personal del área de Recursos Humanos que gestiona asistencias, licencias y legajos de trabajadores")
+Person(trabajador, "Trabajador", "Empleado de la entidad que consulta su asistencia y justificaciones")
+
+System(sistema_asistencia, "Sistema de Asistencia y Escalafón", "Permite gestionar marcaciones, asistencias, justificaciones, licencias y legajos documentales de trabajadores")
+
+System_Ext(sistema_seguridad, "Sistema de Seguridad", "Sistema corporativo que gestiona autenticación, autorización y menús de usuarios")
+System_Ext(biostar, "BIOSTAR API", "Sistema biométrico que registra las marcaciones de entrada/salida de los trabajadores")
+System_Ext(azure_storage, "Azure Storage API", "Servicio corporativo para almacenamiento de documentos en Azure Blob Storage")
+
+Rel(usuario_rrhh, sistema_asistencia, "Gestiona asistencias, licencias, permisos y carga documentos de legajo", "HTTPS")
+Rel(trabajador, sistema_asistencia, "Consulta su asistencia y justificaciones", "HTTPS")
+
+Rel(sistema_asistencia, sistema_seguridad, "Valida credenciales y obtiene permisos/menú", "API REST/JSON, Token")
+Rel(sistema_asistencia, biostar, "Sincroniza marcaciones biométricas", "API REST/JSON")
+Rel(sistema_asistencia, azure_storage, "Almacena documentos PDF del legajo", "API REST/JSON")
+
+Rel(biostar, sistema_asistencia, "Notifica nuevas marcaciones", "API REST")
+
+@enduml

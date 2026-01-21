@@ -1,0 +1,115 @@
+@startuml C4_Componentes
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Diagrama de Componentes - API Backend (.NET 9) - Arquitectura N-Capas
+
+Container(web_app, "Aplicación Web", "Angular 20", "Frontend del sistema")
+
+Container_Boundary(api_backend, "API Backend - .NET 9") {
+    
+    Component(auth_middleware, "Authentication Middleware", "Middleware", "Intercepta peticiones y valida tokens de sesión")
+    Component(logging_middleware, "Logging Middleware", "Middleware", "Registra todas las peticiones y respuestas en MongoDB")
+    Component(exception_handler, "Exception Handler", "Middleware", "Maneja excepciones globales y formatea respuestas de error")
+    
+    ' Capa de Presentación (Controllers)
+    Boundary(capa_presentacion, "Capa de Presentación") {
+        Component(auth_controller, "AuthController", "API Controller", "Maneja login y validación de sesión")
+        Component(asistencia_controller, "AsistenciaController", "API Controller", "Expone endpoints para gestión de marcaciones y asistencias")
+        Component(justificacion_controller, "JustificacionController", "API Controller", "Gestiona licencias, permisos, salud y onomásticos")
+        Component(legajo_controller, "LegajoController", "API Controller", "Maneja carga y consulta de documentos del legajo")
+        Component(trabajador_controller, "TrabajadorController", "API Controller", "Gestiona información de trabajadores")
+        Component(reporte_controller, "ReporteController", "API Controller", "Genera reportes de asistencia")
+    }
+    
+    ' Capa de Negocio (Services)
+    Boundary(capa_negocio, "Capa de Negocio") {
+        Component(auth_service, "AuthService", "Service", "Valida credenciales contra Sistema de Seguridad")
+        Component(asistencia_service, "AsistenciaService", "Service", "Procesa lógica de negocio de asistencias y marcaciones")
+        Component(justificacion_service, "JustificacionService", "Service", "Valida y procesa justificaciones")
+        Component(legajo_service, "LegajoService", "Service", "Gestiona documentos y validaciones de legajo")
+        Component(trabajador_service, "TrabajadorService", "Service", "Gestiona información de trabajadores")
+        Component(reporte_service, "ReporteService", "Service", "Genera y procesa reportes")
+        Component(biostar_service, "BiostarIntegrationService", "Service", "Sincroniza marcaciones desde BIOSTAR")
+    }
+    
+    ' Capa de Acceso a Datos (Repositories)
+    Boundary(capa_datos, "Capa de Acceso a Datos") {
+        Component(asistencia_repo, "AsistenciaRepository", "Repository", "Acceso a datos de asistencias")
+        Component(justificacion_repo, "JustificacionRepository", "Repository", "Acceso a datos de justificaciones")
+        Component(legajo_repo, "LegajoRepository", "Repository", "Acceso a datos de legajos")
+        Component(trabajador_repo, "TrabajadorRepository", "Repository", "Acceso a datos de trabajadores")
+        Component(log_repo, "LogRepository", "Repository", "Acceso a MongoDB para logs")
+    }
+    
+    ' Capa de Integración (External Services)
+    Boundary(capa_integracion, "Capa de Integración") {
+        Component(seguridad_client, "SeguridadApiClient", "HTTP Client", "Cliente para API de Seguridad")
+        Component(biostar_client, "BiostarApiClient", "HTTP Client", "Cliente para API de BIOSTAR")
+        Component(storage_client, "AzureStorageClient", "HTTP Client", "Cliente para Azure Storage API")
+    }
+}
+
+ContainerDb(db_sqlserver, "SQL Server", "Base de Datos", "Datos transaccionales")
+ContainerDb(db_mongodb, "MongoDB", "Base de Datos", "Logs del sistema")
+
+System_Ext(sistema_seguridad, "Sistema de Seguridad", "Autenticación corporativa")
+System_Ext(biostar, "BIOSTAR API", "Marcaciones biométricas")
+System_Ext(azure_storage, "Azure Storage API", "Almacenamiento de documentos")
+
+' Relaciones Web App -> Controllers
+Rel(web_app, auth_controller, "Autentica usuario", "JSON/HTTPS")
+Rel(web_app, asistencia_controller, "Gestiona asistencias", "JSON/HTTPS")
+Rel(web_app, justificacion_controller, "Gestiona justificaciones", "JSON/HTTPS")
+Rel(web_app, legajo_controller, "Gestiona documentos", "JSON/HTTPS")
+Rel(web_app, trabajador_controller, "Gestiona trabajadores", "JSON/HTTPS")
+Rel(web_app, reporte_controller, "Genera reportes", "JSON/HTTPS")
+
+' Middleware
+Rel(auth_controller, auth_middleware, "Usa")
+Rel(asistencia_controller, auth_middleware, "Usa")
+Rel(justificacion_controller, auth_middleware, "Usa")
+Rel(legajo_controller, auth_middleware, "Usa")
+Rel(trabajador_controller, auth_middleware, "Usa")
+Rel(reporte_controller, auth_middleware, "Usa")
+
+Rel(auth_middleware, logging_middleware, "Registra petición")
+Rel(logging_middleware, exception_handler, "Delega manejo de errores")
+
+' Controllers -> Services
+Rel(auth_controller, auth_service, "Usa")
+Rel(asistencia_controller, asistencia_service, "Usa")
+Rel(justificacion_controller, justificacion_service, "Usa")
+Rel(legajo_controller, legajo_service, "Usa")
+Rel(trabajador_controller, trabajador_service, "Usa")
+Rel(reporte_controller, reporte_service, "Usa")
+
+' Services -> Repositories
+Rel(asistencia_service, asistencia_repo, "Usa")
+Rel(asistencia_service, biostar_service, "Sincroniza marcaciones")
+Rel(justificacion_service, justificacion_repo, "Usa")
+Rel(legajo_service, legajo_repo, "Usa")
+Rel(legajo_service, storage_client, "Sube documentos")
+Rel(trabajador_service, trabajador_repo, "Usa")
+Rel(reporte_service, asistencia_repo, "Consulta datos")
+Rel(reporte_service, justificacion_repo, "Consulta datos")
+Rel(auth_service, seguridad_client, "Valida usuario")
+Rel(biostar_service, biostar_client, "Obtiene marcaciones")
+Rel(logging_middleware, log_repo, "Registra logs")
+
+' Repositories -> Databases
+Rel(asistencia_repo, db_sqlserver, "Lee/Escribe", "Entity Framework Core")
+Rel(justificacion_repo, db_sqlserver, "Lee/Escribe", "Entity Framework Core")
+Rel(legajo_repo, db_sqlserver, "Lee/Escribe", "Entity Framework Core")
+Rel(trabajador_repo, db_sqlserver, "Lee/Escribe", "Entity Framework Core")
+Rel(log_repo, db_mongodb, "Registra logs", "MongoDB.Driver")
+
+' External Clients -> External Systems
+Rel(seguridad_client, sistema_seguridad, "Valida credenciales", "HTTP/JSON")
+Rel(biostar_client, biostar, "Sincroniza marcaciones", "HTTP/JSON")
+Rel(storage_client, azure_storage, "Sube archivos", "HTTP/JSON")
+
+SHOW_LEGEND()
+
+@enduml
